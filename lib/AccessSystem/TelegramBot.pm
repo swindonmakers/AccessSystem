@@ -182,91 +182,91 @@ sub find_tool ($self, $name, $method, $args = undef) {
 sub read_message ($self, $message) {
     my %methods = (
         memberstats   => {
-            match => qr{^/memberstats},
+            match => qr{^/memberstats}i,
             help  => '/memberstats',
         },
         identify      => {
-            match => qr{^/identify},
+            match => qr{^/identify}i,
             help  => '/identify <your email address>',
         },
         doorcode      => {
-            match => qr{^/doorcode},
+            match => qr{^/doorcode}i,
             help  => '/doorcode',
         },
         bankinfo      => {
-            match => qr{^/bankinfo},
+            match => qr{^/bankinfo}i,
             help  => '/bankinfo',
         },
         tools         => {
-            match => qr{^/tools},
+            match => qr{^/tools}i,
             help  => '/tools',
         },
         add_tool      => {
-            match => qr{^/add_tool},
+            match => qr{^/add_tool}i,
             help  => '/add_tool <tool>',
         },
         tool_ctrl     => {
-            match => qr{^/tool_ctrl\b},
+            match => qr{^/tool_ctrl\b}i,
             help  => '/tool_ctrl <name> [<status>]',
         },
         find_member => {
-            match => qr{^/whois\b},,
+            match => qr{^/whois\b}i,
             help  => '/whois <name>',
         },
         induct_member => {
-            match => qr{^/induct\b},,
+            match => qr{^/induct\b}i,
             help  => '/induct <name> on <tool>',
         },
         inducted_on   => {
-            match => qr{^/inducted_on\b},
+            match => qr{^/inducted_on\b}i,
             help  => '/inducted_on <tool>',
         },
         inductions    => {
-            match => qr{^/inductions\b},
+            match => qr{^/inductions\b}i,
             help  => '/inductions <member name>',
         },
         make_inductor => {
-            match => qr{^/make_inductor\b},
+            match => qr{^/make_inductor\b}i,
             help  => '/make_inductor <member name> on <tool name>',
         },
         balance       => {
-            match => qr{^/balance\b},
+            match => qr{^/balance\b}i,
             help  => '/balance',
         },
         prices        => {
-            match => qr{^/prices\b},
+            match => qr{^/prices\b}i,
             help  => '/prices',
         },
         pay           => {
-            match => qr{^/pay\b},
+            match => qr{^/pay\b}i,
             help  => '/pay',
         },
         add_vehicle   => {
-            match => qr{^/add_vehicle\b},
+            match => qr{^/add_vehicle\b}i,
             help => '/add_vehicle ab74cde'
         },
         remove_vehicle   => {
-            match => qr{^/remove_vehicle\b},
+            match => qr{^/remove_vehicle\b}i,
             help => '/remove_vehicle ab74cde'
         },
         park => {
-            match => qr{^/park\b},
+            match => qr{^/park\b}i,
             help => '/park <optional plate reg>',
         },
         resend_inductions => {
-            match => qr{^/resend_inductions\b},
+            match => qr{^/resend_inductions\b}i,
             help => '"/resend_inductions" (for yourself) or "/resend_inductions Fred Bloggs"'
         },
         door_log      => {
-            match => qr{^/door_log\b},
+            match => qr{^/door_log\b}i,
             help => '/door_log -- Display the last 10 users of the door (directors-only).'
         },
         tool_log      => {
-            match => qr{^/tool_log\b},
+            match => qr{^/tool_log\b}i,
             help => '/door_log <tool> -- Display the last 10 users of the tool (directors-only).'
         },
         check_valid_members => {
-            match => qr{^/check_valid_members\b},
+            match => qr{^/check_valid_members\b}i,
             help => '/check_valid_members -- Check if current group members are valid'
         });
 
@@ -276,7 +276,8 @@ sub read_message ($self, $message) {
             return $message->reply(join("\n", "I know: ", map {$methods{$_}->{help}} (sort keys %methods) ));
         }
         foreach my $method (keys %methods) {
-            if ($message->text && $message->text =~ /$methods{$method}{match}/) {
+            print ">$methods{$method}{match}< >" . $message->text . "<\n";
+            if ($message->text && $message->text =~ /$methods{$method}{match}/i) {
                 my $message_text = $message->text;
                 my $replace = '\@' . $self->bot_name;
                 $message_text =~ s/$replace//;
@@ -318,7 +319,7 @@ sub add_vehicle ($self, $text, $message) {
 
     my $member = $self->member($message);
 
-    if($text !~ m{^/add_vehicle (.*)$}) {
+    if($text !~ m{^/add_vehicle (.*)$}i) {
         $message->reply("You need to provide your vehicle's reg number (license plate number)");
         return;
     }
@@ -353,7 +354,7 @@ sub remove_vehicle ($self, $text, $message, $args = undef) {
     $member = $self->member($message);
 
     if(!$args) {
-        if($text =~ m{^/remove_vehicle (.*)$}) {
+        if($text =~ m{^/remove_vehicle (.*)$}i) {
             my $reg = $1;
             $reg =~ s/\W//g;
             $reg =~ s/_//g;
@@ -427,7 +428,7 @@ sub park ($self, $text, $message, $args = undef) {
     }
 
     if(!$args) {
-        if ($text =~ m{^/park (.*)$}) {
+        if ($text =~ m{^/park (.*)$}i) {
             $reg = $1;
         } else {
             if(!$member) {
@@ -551,7 +552,7 @@ sub memberstats ($self, $text, $message) {
 }
 
 sub identify ($self, $text, $message) {
-    if($text =~ m{^/identify ([ -~]+\@[ -~]+)$}) {
+    if($text =~ m{^/identify ([ -~]+\@[ -~]+)$}i) {
         my $email = $1;
         # print STDERR "Email: $email\n";
         my $members = $self->db->resultset('Person')->search_rs({
@@ -602,7 +603,7 @@ sub tools ($self, $text, $message) {
     my $tools = $self->db->resultset('Tool')->active;
     my $t;
     #$tools->result_class('DBIx::Class::ResultClass::HashRefInflator');
-    if ($text =~ m{/tools ([\w\d\s]+)}) {
+    if ($text =~ m{/tools ([\w\d\s]+)}i) {
         ($t, $tools) = $self->db->resultset('Tool')->find_tool($1, undef); # , 'DBIx::Class::ResultClass::HashRefInflator');
     }
 
@@ -675,7 +676,7 @@ sub add_tool ($self, $text, $message, $args = undef) {
     return unless $self->authorize($message);
 
     if (!$args) {
-        if ($text =~ m{/add_tool ([\w\d ]+)$}) {
+        if ($text =~ m{/add_tool ([\w\d ]+)$}i) {
             my $name = $1;
             print "Name: $name\n";
             # Each user can only have one response they're waiting on at a time?
@@ -746,7 +747,7 @@ sub tool_ctrl ($self, $text, $message, $args = undef) {
         if $allowed->pending_acceptance;
 
     # Initial visit, parse what user typed in, capture tool name and status
-    if (!$args && $text =~ m{/tool_ctrl ([\w\d ]+) ([\w]+)$}) {
+    if (!$args && $text =~ m{/tool_ctrl ([\w\d ]+) ([\w]+)$}i) {
         my $tool_name = $1;
         $status = $2;
         my $text = 'Status must be "dead", "broken", or "working"';
@@ -870,7 +871,7 @@ sub find_member ($self, $text, $message, $args = undef) {
     my $member = $self->member($message);
     return if !$member;
     #                                  /induct James Mastros on Point of Sale
-    if (!$args && $text =~ m{^/whois\s(['\w\s]+)$}) {
+    if (!$args && $text =~ m{^/whois\s(['\w\s]+)$}i) {
         my ($name) = ($1);
 
         ($person, $people_rs) = $self->db->resultset('Person')->find_person($name);
@@ -918,7 +919,7 @@ sub induct_member ($self, $text, $message, $args = undef) {
     my $member = $self->member($message);
     return if !$member;
     #                                  /induct James Mastros on Point of Sale
-    if (!$args && $text =~ m{^/induct\s(['\w\s]+)\son\s([\w\d\s]+)$}) {
+    if (!$args && $text =~ m{^/induct\s(['\w\s]+)\son\s([\w\d\s]+)$}i) {
         my ($name, $tool_name) = ($1, $2);
 
         if (lc $name eq 'same') {
@@ -1030,7 +1031,7 @@ sub inducted_on ($self, $text, $message, $args = undef) {
 
     my ($tool, $t_status, $tool_or_keyb);
     my $waiting = $self->waiting_on_response->{$message->from->id} || {};
-    if (!$args && $text =~ m{^/inducted_on\s([\w\s\d]+)$}) {
+    if (!$args && $text =~ m{^/inducted_on\s([\w\s\d]+)$}i) {
         my $tool_name = $1;
         ($t_status, $tool_or_keyb) = $self->find_tool($tool_name, 'inducted_on',
             {
@@ -1096,7 +1097,7 @@ What can this person use?
 sub inductions ($self, $text, $message) {
     return unless my $member = $self->authorize($message);
 
-    if ($text =~ m{^/inductions(?:\s(['\w\s]+))?$}) {
+    if ($text =~ m{^/inductions(?:\s(['\w\s]+))?$}i) {
         my $name = $1;
         if (!$name) {
             $name = $member->name;
@@ -1136,7 +1137,7 @@ sub make_inductor ($self, $text, $message, $args = undef) {
     my $allowed = $member->allowed->find({ tool_id => $door->id });
     return if !$allowed;
 
-    if (!$args && $text =~ m{^/make_inductor\s(['\w\s]+)\son\s([\w\s\d]+)$}) {
+    if (!$args && $text =~ m{^/make_inductor\s(['\w\s]+)\son\s([\w\s\d]+)$}i) {
         my ($name, $tool_name) = ($1, $2);
 
         # Find the target person:
@@ -1417,7 +1418,7 @@ sub tool_log ($self, $text, $message, $args = undef) {
     my $waiting = $self->waiting_on_response->{$message->from->id} || {};
 
     # match tool name from command
-    if (!$args && $text =~ m{/tool_log ([\w\d\s]+)}) {
+    if (!$args && $text =~ m{/tool_log ([\w\d\s]+)}i) {
         ($t_status, $tool_or_keyboard) = $self->find_tool($1, 'tool_log');
 
         if($t_status eq 'success') {
@@ -1486,7 +1487,7 @@ sub tool_log ($self, $text, $message, $args = undef) {
 sub check_valid_members ($self, $text, $message) {
     return unless $self->authorize($message, 'director');
 
-    if ($text =~ m{^/check_valid_members\s*(\d+)?$}) {
+    if ($text =~ m{^/check_valid_members\s*(\d+)?$}i) {
         my $months = $1;
 
         # fetch all members whose expiry dates are a) expired b) in
