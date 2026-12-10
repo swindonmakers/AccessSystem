@@ -35,9 +35,9 @@ my $transactions = $qf_api->get_transactions($from->ymd, $to->ymd);
 
 my $dt_parser = $schema->storage->datetime_parser;
 foreach my $trn (@$transactions) {
-    fiddle_payment($trn);
     next if($trn->{amount} <= 0);
-    next if($trn->{reference} !~ /\s+SM\s?(\d+)/i);
+    # People often cant spell "SM00.." or just fail to write one
+    next if($trn->{reference} !~ /\s+S[NM]\s*O*(\d+)/i);
 
     my $id = $1;
     my $member = $schema->resultset('Person')->find({ id => $id+0 });
@@ -54,16 +54,4 @@ foreach my $trn (@$transactions) {
             })) {
         warn "Import failed! See above\n";
     }    
-}
-
-# People often cant spell "SM00.." or just fail to write one
-sub fiddle_payment {
-    my ($trans) = @_;
-
-    $trans->{reference} =~ s/sm/SM/ig;
-    $trans->{reference} =~ s/ SN/ SM/gi;
-    $trans->{reference} =~ s/SMo/SM0/gi;
-
-    print STDERR "Name now: " . $trans->{reference} . "\n";
-    return 0;
 }
