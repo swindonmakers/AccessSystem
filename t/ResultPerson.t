@@ -5,21 +5,12 @@ use warnings;
 
 use Test::More;
 use DateTime;
-use Cwd qw/getcwd/;
-
-use AccessSystem::Schema;
 
 use lib 't/lib';
+use AccessSystem::TestEnv;
 use AccessSystem::Fixtures;
 
-my $testdb="test_db.db";
-unlink $testdb if(-e $testdb);
-
-# ENV needed for emails:
-$ENV{CATALYST_HOME} = getcwd();
-
-my $schema = AccessSystem::Schema->connect("dbi:SQLite:$testdb");
-$schema->deploy();
+my $schema = AccessSystem::TestEnv::fresh_schema();
 # my $fixtures = AccessSystem::Fixtures->new( { schema => $schema } );
 # $fixtures->load('standard_member');
 
@@ -86,8 +77,6 @@ ok($test8->is_valid, 'Member is now valid');
 is($test8->valid_until->ymd, DateTime->now->add(days => 14, months => 1)->ymd, 'Valid until 1mo/+14days into the future');
 is($test8->communications->count, 1, 'Created a communication');
 is($test8->communications->first->type, 'first_payment', 'Its a first payment communication');
-
-unlink($testdb);
 
 done_testing;
 

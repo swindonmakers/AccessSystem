@@ -7,23 +7,16 @@ use Test::More;
 use Test::Exception;
 use DateTime;
 
-use AccessSystem::Schema;
-
 use lib 't/lib';
+use AccessSystem::TestEnv;
 use AccessSystem::Fixtures;
 
 my $overlap_days = 14;
-$ENV{CATALYST_HOME} = '.';
-
-my $testdb="test_db.db";
-unlink $testdb if(-e $testdb);
-
-my $schema = AccessSystem::Schema->connect("dbi:SQLite:$testdb");
 
 {
     $| = 1;
 
-    $schema->deploy();
+    my $schema = AccessSystem::TestEnv::fresh_schema();
     # my $fixtures = AccessSystem::Fixtures->new( { schema => $schema } );
     # $fixtures->load('standard_member');
 
@@ -60,8 +53,6 @@ my $schema = AccessSystem::Schema->connect("dbi:SQLite:$testdb");
 
     my $good = $schema->resultset('Person')->allowed_to_thing('12345678', $thing->id);
     ok(!$good->{error}, 'Allowed to use thing now');
-
-    unlink($testdb);
 }
 
 {
@@ -70,7 +61,7 @@ my $schema = AccessSystem::Schema->connect("dbi:SQLite:$testdb");
     ## Test fees - Person, with tier, with matching payment override, create transaction, create payment/fees
 
     # Deploy fresh DB:
-    $schema->deploy();
+    my $schema = AccessSystem::TestEnv::fresh_schema();
 
     # tiers:
     AccessSystem::Fixtures::create_tiers($schema);
@@ -228,8 +219,6 @@ my $schema = AccessSystem::Schema->connect("dbi:SQLite:$testdb");
     ok($testee->payment_override >= $testee->tier->price, 'Corrected payment_override');
 
     # Bob's my uncle?
-
-    unlink($testdb);
 }
 
 

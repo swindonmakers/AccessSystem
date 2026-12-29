@@ -96,9 +96,8 @@ COPY root/ root/
 COPY script/ script/
 COPY sql/ sql/
 
-# Copy test and example configs - test config used as local override
-COPY accesssystem_api.conf.example accesssystem_api.conf
-COPY accesssystem_api_test.conf accesssystem_api_local.conf
+# Default prove options. Tests create their own config, see t/lib/AccessSystem/TestEnv.pm
+COPY .proverc ./
 
 # Copy psgi files
 COPY app.psgi accesssystem.psgi ./
@@ -108,7 +107,7 @@ ENV CATALYST_HOME=/app
 ENV PERL5LIB=/app/local/lib/perl5:/app/lib
 
 # Default command runs tests
-CMD ["carton", "exec", "prove", "-I", "lib", "-I", "t/lib", "-r", "t/"]
+CMD ["carton", "exec", "prove", "t/"]
 
 # =============================================================================
 # PRODUCTION STAGE - Slim production image
