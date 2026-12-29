@@ -1,0 +1,4 @@
+# Default options for running "prove" from the repository root
+--lib
+--recurse
+--jobs 4

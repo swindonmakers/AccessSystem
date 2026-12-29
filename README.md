@@ -114,6 +114,32 @@ There are more scripts and tools, the main one you might want to work on is the 
 
 `BOT_HOME=$PWD carton exec perl script/access_telegram.pl &`
 
+TESTING
+-------
+
+With the Perl dependencies installed (see INSTALL), run all the tests, or just one file, from the root of the repository:
+
+`carton exec prove t`
+
+`carton exec prove -v t/api.t`
+
+Or, without installing anything but Docker:
+
+`docker build --target test -t accesssystem-test:latest . && docker run --rm accesssystem-test:latest`
+
+Tests need no configuration, and don't use your own config or database: `t/lib/AccessSystem/TestEnv.pm` gives each test file a temporary config and SQLite database, and captures emails instead of sending them. This also lets the files run in parallel, see `.proverc` for the default options.
+
+New tests that use the database or make requests must load it, before `Catalyst::Test`:
+
+    use lib 't/lib';
+    use AccessSystem::TestEnv;
+    use AccessSystem::Fixtures;
+
+    my $schema = AccessSystem::TestEnv::fresh_schema();
+    AccessSystem::Fixtures::create_tiers($schema);
+
+For testing the production container locally with a full database, see [test-deploy/README.md](test-deploy/README.md).
+
 DATABASE
 --------
 
