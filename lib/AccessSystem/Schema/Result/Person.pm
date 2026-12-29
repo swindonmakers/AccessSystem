@@ -524,7 +524,8 @@ Emails are sent for:
 =cut
 
 sub create_payment {
-    my ($self, $OVERLAP_DAYS) = @_;
+    my ($self, $OVERLAP_DAYS, $no_new_bank_data) = @_;
+    $no_new_bank_data ||= 0;
     my $schema = $self->result_source->schema;
     my $dt_parser = $schema->storage->datetime_parser;
 
@@ -586,7 +587,7 @@ sub create_payment {
         }
     }
 
-    if($current_bal < $self->dues) {
+    if($current_bal < $self->dues ) {
         # Expanded for fees update 2025:
         # If previously valid, and payment (intention) is less than dues (which have changed!)
         # and actually expired (during overlap), convert to donor-tier, fees to 0, store old tier/fees
@@ -628,6 +629,7 @@ sub create_payment {
             warn "Member " . $self->bank_ref . " not covered fees, converted to Donor Tier";
             return;
         }
+
         # Normal fail - intended to pay enough for tier but.. didnt? (Presumably stopped paying)
         warn "Member " . $self->bank_ref . " balance not enough for another month.\n";
         # Remind when actually expired, 5 days into the overlap
@@ -637,6 +639,14 @@ sub create_payment {
             # has (or is about to) expire
             # this will only send once!
             my $last = $self->last_payment;
+
+            if($no_new_bank_data) {
+                # can't determine fail because we didnt get any new bank data
+                # add a day to last payment expiry if close to expiry:
+                $last->update({ expires_on_date => $last->expires_on_date->add(days => 1)});
+                return;
+            }
+
             my $expiry = $self->real_expiry($OVERLAP_DAYS);
             my $paid_date = sprintf("%s, %d %s %d",
                                     $last->paid_on_date->day_abbr,
@@ -666,14 +676,7 @@ sub create_payment {
         $self->create_communication('Your Swindon Makerspace membership has started', 'first_payment');
     }
 
-    if($valid_date && $valid_date < $now) {
-        # renewed payments - force this one, should happen everytime
-        $self->create_communication('Your Swindon Makerspace membership has restarted', 'rejoin_payment', {}, 1);
-        # rejoined, so remove any "reminder" email, so that if they
-        # subsequently stop paying again, they get a new reminder (!)
-        my $r_email = $self->communications_rs->find({type => 'reminder_email'});
-        $r_email->delete if $r_email;
-    }
+    my $is_rejoining = $valid_date && $valid_date < $now ? 1 : 0;
    
     # Only add $OVERLAP  extra days if a first or renewal payment - these
     # ensure member remains valid if standing order is not an
@@ -705,7 +708,15 @@ sub create_payment {
             paid_on_date => $now,
             expires_on_date => $expires_on,
             amount_p => $payment_size,
-        });
+                              });
+        if ($is_rejoining) {
+            # renewed payments - force this one, should happen everytime
+            $self->create_communication('Your Swindon Makerspace membership has restarted', 'rejoin_payment', {}, 1);
+            # rejoined, so remove any "reminder" email, so that if they
+            # subsequently stop paying again, they get a new reminder (!)
+            my $r_email = $self->communications_rs->find({type => 'reminder_email'});
+            $r_email->delete if $r_email;
+        }
     });
     return 1;
 }
@@ -954,7 +965,6 @@ sub update_door_access {
 
     # This entry should exist, but covid policy may have removed it..
     my $door = $self->result_source->schema->the_door();
-    # is_admin required: allowed.is_admin has a NOT NULL constraint
     my $door_allowed = $self->allowed->find_or_create({ tool_id => $door->id, is_admin => 0 });
     $door_allowed->update({ pending_acceptance => 'false', accepted_on => DateTime->now()});
 }

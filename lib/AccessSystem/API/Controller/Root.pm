@@ -78,6 +78,7 @@ sub oneall_login_callback : Path('/oneall_login_callback') {
         $c->log->debug("oneall token: $conn_token");
         my $res = $self->verify_token($conn_token, $c->config->{OneAll});
         if(!$res) {
+            $c->log->debug("Login failed, return to start");
             return $c->res->redirect($c->uri_for('login'));
         }
         my $user_token = $res->{user}{user_token};
@@ -90,9 +91,11 @@ sub oneall_login_callback : Path('/oneall_login_callback') {
              'me.google_id' => { '-in' => \@emails },
             ],
             {
-                prefetch => ['login_tokens','usage', 'allowed','payments'],
+                prefetch => ['login_tokens'],
+                # prefetch => ['login_tokens','usage', 'allowed','payments'],
             }
             );
+        
         if($person->count > 1) {
             $person = $person->search({ parent_id => undef });
         }
@@ -574,6 +577,8 @@ sub assign: Chained('base'): PathPart('assign'): Args(0) {
     }
     $c->log->debug(Data::Dumper::Dumper($c->stash->{json}));
     $c->forward('View::JSON');
+    $c->res->body($c->res->body() . "\n");
+    $c->res->content_length(length($c->res->body));
 }
 
 sub park: Chained('base'): PathPart('park'): Args(0) {
@@ -1240,6 +1245,7 @@ sub verify_token {
     my $resp = $ua->get($user_token_uri,
                         'Authorization' => 'Basic ' . encode_base64($conf->{public_key} . ':' . $conf->{private_key}));
     if(!$resp->is_success) {
+        print STDERR "Verify failed: ", Dumper($resp);
         return 0;
     }
     my $ut_json = $resp->decoded_content;
