@@ -1,5 +1,12 @@
 # Email templates
 
+Each type of email has one template here, `<type>.html`. The plain text version is created from it automatically when
+the email is, by [HTMLToText.pm](/lib/AccessSystem/HTMLToText.pm), which describes how each element is converted.
+
+- Make sure the text still makes sense when links are shown as `text (url)`, or `text: url` for buttons
+- Use entities instead of non-ASCII characters, eg: `&pound;`
+- Add new templates to `t/emails.t`, which checks both versions of every email
+
 ## Considerations:
 
 - clear email copy: short for better readability. (https://hemingwayapp.com/)

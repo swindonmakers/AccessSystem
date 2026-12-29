@@ -6,6 +6,8 @@ use warnings;
 use DateTime;
 use Template;
 
+use AccessSystem::HTMLToText qw/html_to_text/;
+
 use base 'DBIx::Class::Core';
 
 =head1 NAME
@@ -871,7 +873,8 @@ sub create_communication {
         $check_exists->delete;
     }
 
-    # templates in $ENV{CATALYST_HOME}/root/src/emails/<type>/<type>.txt / .html
+    # templates in $ENV{CATALYST_HOME}/root/src/emails/<type>.html
+    # the plain text version is created from the html
     if (!$ENV{CATALYST_HOME}) {
         die "CATALYST_HOME env var does not exist!";
     }
@@ -902,40 +905,26 @@ sub create_communication {
     my $tt_type_defang = $type;
     $tt_type_defang =~ s/\W/_/g;
 
-    my $tt_type;
-    my $any_parts;
     # Look for eg: inducted_on_health_and_safety_policy then inducted_on
-    foreach $tt_type ($tt_type_defang, $tt_type_no_pipe) {
-        next if($comm_hash->{plain_text});
-        if (-e "${tt_path_base}/$tt_type/$tt_type.txt") {
-            my $raw = "";
-            my $process = $tt->process("$tt_type/$tt_type.txt", {member => $self, %$tt_vars}, \$raw);
-            if (!$process) {
-                print STDERR $tt->error;
-                return undef;
-            }
-            $comm_hash->{plain_text} = $raw;
-            $any_parts++;
-        }
-        next if($comm_hash->{html});
-        if (-e "${tt_path_base}/$tt_type/$tt_type.html") {
-            # print STDERR "Found ${tt_path_base}/$type/$type.html\n";
-            my $raw = "";
-            my $process = $tt->process("$tt_type/$tt_type.html", {member => $self, %$tt_vars}, \$raw);
-            if (!$process) {
-                print STDERR $tt->error;
-                return undef;
-            }
-            # print STDERR "Raw: $raw\n";
-            $comm_hash->{html} = $raw;
-            $any_parts++;
-        }
-    }
-
-    if (!$any_parts) {
-        print STDERR "When sending communication type $type, neither ${tt_path_base}/$tt_type/$tt_type.txt nor ${tt_path_base}/$tt_type/$tt_type.html exist";
+    my ($tt_type) = grep { -e "${tt_path_base}/$_.html" } ($tt_type_defang, $tt_type_no_pipe);
+    if (!$tt_type) {
+        print STDERR "When sending communication type $type, neither ${tt_path_base}/$tt_type_defang.html nor ${tt_path_base}/$tt_type_no_pipe.html exist";
         return undef;
     }
+
+    my $html = "";
+    if (!$tt->process("$tt_type.html", {member => $self, %$tt_vars}, \$html)) {
+        print STDERR $tt->error;
+        return undef;
+    }
+    $comm_hash->{html} = $html;
+
+    # Database values may be bytes or characters, depending on the database.
+    # html_to_text needs characters, emails are sent as (utf-8) bytes
+    utf8::decode($html);
+    my $plain_text = html_to_text($html);
+    utf8::encode($plain_text);
+    $comm_hash->{plain_text} = $plain_text;
 
     return $self->communications_rs->create($comm_hash);
 }
